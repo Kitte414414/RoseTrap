@@ -73,7 +73,7 @@ public sealed partial class MainViewModel
     public string GameplayStatus =>
         _s.Launcher.PendingGameplay is null ? "Saved in Roblox's settings. Changes made in Roblox's menu show up here too."
         : _gpFileMissing ? "Roblox hasn't made its settings file yet, so these apply after its first start."
-        : "Roblox is open and would overwrite this on exit, so it's applied on your next launch.";
+        : "Roblox is open and would overwrite this on exit, so it's applied on your next launch with no Roblox window open.";
 
     public double Sensitivity
     {

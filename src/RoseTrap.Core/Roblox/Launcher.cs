@@ -38,6 +38,33 @@ public sealed class Launcher(Installer installer, AppPaths paths)
         return (Mods.ModApplier.Apply(install.Directory, set.Files), set.Warnings);
     }
 
+    /// <summary>Overridable so tests don't depend on a real Roblox process.</summary>
+    internal Func<bool> IsRobloxRunning { get; set; } = () =>
+    {
+        var procs = Process.GetProcessesByName("RobloxPlayerBeta");
+        foreach (var p in procs) p.Dispose();
+        return procs.Length > 0;
+    };
+
+    /// <summary>
+    /// Writes gameplay settings chosen while Roblox was open. A Roblox window that is still open
+    /// (multiple instances) rewrites the file when it closes, so they stay pending until none is.
+    /// </summary>
+    internal void ApplyPendingGameplay(AppSettings s, List<string> warnings)
+    {
+        if (s.Launcher.PendingGameplay is not { } pending) return;
+        if (IsRobloxRunning())
+        {
+            warnings.Add("Gameplay settings will apply once every Roblox window is closed.");
+            return;
+        }
+        try { if (GameplayStore.Write(paths.GlobalBasicSettings, pending)) s.Launcher.PendingGameplay = null; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Xml.XmlException)
+        {
+            warnings.Add($"Gameplay settings weren't saved: {e.Message}");
+        }
+    }
+
     public async Task<LaunchResult> LaunchAsync(AppSettings s, string? link, IProgress<InstallProgress>? progress, CancellationToken ct)
     {
         var install = await installer.EnsureLatestAsync(s.Launcher.Channel, progress, ct);
@@ -45,14 +72,7 @@ public sealed class Launcher(Installer installer, AppPaths paths)
         progress?.Report(new("Applying settings", 1));
         // A settings file we can't write must not stop the game from starting: report it instead.
         var warnings = new List<string>();
-        if (s.Launcher.PendingGameplay is { } pending)
-        {
-            try { if (GameplayStore.Write(paths.GlobalBasicSettings, pending)) s.Launcher.PendingGameplay = null; }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Xml.XmlException)
-            {
-                warnings.Add($"Gameplay settings weren't saved: {e.Message}");
-            }
-        }
+        ApplyPendingGameplay(s, warnings);
         ApplyResult? flags = null;
         string? gamePreset = null;
         if (s.Flags.ApplyOnLaunch)

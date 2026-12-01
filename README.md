@@ -50,7 +50,7 @@ dotnet publish src/RoseTrap -c Release -r win-x64        # trimmed single-file e
 
 ## Gameplay
 
-- **Gameplay** edits the options from Roblox's Esc menu (sensitivity, invert camera, camera and movement mode, volume, fullscreen, performance stats, reduced motion, menu transparency) straight in `GlobalBasicSettings_13.xml`. Roblox rewrites that file when it closes, so changes made while Roblox is open are held and written at the next launch through RoseTrap.
+- **Gameplay** edits the options from Roblox's Esc menu (sensitivity, invert camera, camera and movement mode, volume, fullscreen, performance stats, reduced motion, menu transparency) straight in `GlobalBasicSettings_13.xml`. Roblox rewrites that file when it closes, so changes made while Roblox is open are held and written at the next launch through RoseTrap when no Roblox window is still open.
 
 ## Game presets
 

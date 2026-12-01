@@ -80,17 +80,33 @@ public class GameplayStoreTests
     }
 
     [Fact]
-    public void LauncherWritesPendingGameplayOnlyWhenFileExists()
+    public void LauncherWritesPendingGameplayOnlyWhenSafe()
     {
         using var t = new TempDir();
         var paths = new AppPaths(t.Path);
         var s = new AppSettings();
         s.Launcher.PendingGameplay = new GameplaySettings { Volume = .2 };
-        // Mirrors the launcher's step: missing file keeps the change pending.
-        Assert.False(GameplayStore.Write(paths.GlobalBasicSettings, s.Launcher.PendingGameplay));
+        bool robloxOpen = false;
+        var launcher = new Launcher(new Installer(new HttpClient(), paths), paths) { IsRobloxRunning = () => robloxOpen };
+        var warnings = new List<string>();
+
+        // No settings file yet: stays pending.
+        launcher.ApplyPendingGameplay(s, warnings);
+        Assert.NotNull(s.Launcher.PendingGameplay);
+
         Directory.CreateDirectory(Path.GetDirectoryName(paths.GlobalBasicSettings)!);
         File.WriteAllText(paths.GlobalBasicSettings, Xml);
-        Assert.True(GameplayStore.Write(paths.GlobalBasicSettings, s.Launcher.PendingGameplay));
+
+        // Another Roblox window is open and would overwrite the file on exit: stays pending, user is told.
+        robloxOpen = true;
+        launcher.ApplyPendingGameplay(s, warnings);
+        Assert.NotNull(s.Launcher.PendingGameplay);
+        Assert.Equal(.5, GameplayStore.Read(paths.GlobalBasicSettings)!.Volume, 4);
+        Assert.Contains(warnings, w => w.Contains("every Roblox window is closed"));
+
+        robloxOpen = false;
+        launcher.ApplyPendingGameplay(s, warnings);
+        Assert.Null(s.Launcher.PendingGameplay);
         Assert.Equal(.2, GameplayStore.Read(paths.GlobalBasicSettings)!.Volume, 4);
     }
 }
