@@ -23,7 +23,7 @@ public sealed partial class AppShell
     StartWindow? _start;
     MainWindow? _settings;
     LoadingWindow? _loading;
-    bool _background;
+    bool _background, _launchInProgress;
 
     internal Window? OpenStart => _start;
     internal Window? OpenSettings => _settings;
@@ -77,17 +77,33 @@ public sealed partial class AppShell
 
     public async Task LaunchAsync(string? link)
     {
-        if (_vm.IsLaunching) return;
+        if (_vm.IsLaunching || _launchInProgress) return;
+        // Closing the panel or settings below must not look like "last window closed, exit".
+        _launchInProgress = true;
+        try
+        {
+            await LaunchCoreAsync(link);
+        }
+        finally
+        {
+            _launchInProgress = false;
+        }
+        ExitIfIdle();
+    }
+
+    async Task LaunchCoreAsync(string? link)
+    {
         var session = _vm.NewLoadingSession(link);
         if (session != null)
         {
-            _loading?.Close();
+            var old = _loading;
             var w = _loading = new LoadingWindow { DataContext = session };
             w.RetryRequested += () => _ = LaunchAsync(link);
             w.SettingsRequested += () => ShowSettings();
             w.Closed += (_, _) => { if (_loading == w) _loading = null; ExitIfIdle(); };
             _setMain(w);
             w.Show();
+            old?.Close();
         }
         _start?.Close();
         _settings?.Close();
@@ -108,18 +124,17 @@ public sealed partial class AppShell
             TrimMemory();
         }
         if (session != null) await session.Done;
-        ExitIfIdle();
     }
 
     void ExitIfIdle()
     {
-        if (_start is null && _settings is null && _loading is null && !_vm.IsLaunching && !_background) Exit();
+        if (_start is null && _settings is null && _loading is null && !_launchInProgress && !_vm.IsLaunching && !_background) Exit();
     }
 
     public void Exit()
     {
         _robloxWatch.Stop();
-        _vm.SaveNow();
+        _vm.FlushPendingSaves();
         _vm.Crosshair.Shutdown();
         _shutdown();
     }

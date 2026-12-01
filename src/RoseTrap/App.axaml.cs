@@ -21,7 +21,7 @@ public partial class App : Application
         {
             var vm = new MainViewModel();
             var shell = new AppShell(desktop, vm);
-            desktop.ShutdownRequested += (_, _) => { vm.SaveNow(); vm.Crosshair.Shutdown(); };
+            desktop.ShutdownRequested += (_, _) => { vm.FlushPendingSaves(); vm.Crosshair.Shutdown(); };
             vm.RegisterLinks();
 
             var args = desktop.Args ?? [];

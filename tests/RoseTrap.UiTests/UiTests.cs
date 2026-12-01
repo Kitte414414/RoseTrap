@@ -388,6 +388,65 @@ public class UiTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task PlayWithLoadingScreenOffStartsRobloxBeforeExiting()
+    {
+        var vm = new MainViewModel(new AppPaths(_root), new Core.Settings.AppSettings { Launcher = { CustomLoadingScreen = false } });
+        bool exited = false, startedBeforeExit = false;
+        var shell = new AppShell(vm, () => exited = true, _ => { });
+        shell.ShowStart();
+        vm.StartRoblox = (_, _) =>
+        {
+            startedBeforeExit = !exited;
+            return Task.FromResult(new Core.Roblox.LaunchResult(new Core.Roblox.RobloxInstall("version-x", _root, false), null, false));
+        };
+        await shell.LaunchAsync(null);
+        Assert.True(startedBeforeExit); // closing the panel used to end the app before Roblox started
+        Assert.True(exited);
+    }
+
+    [AvaloniaFact]
+    public async Task TryAgainKeepsRoseTrapOpen()
+    {
+        var vm = new MainViewModel(new AppPaths(_root), new Core.Settings.AppSettings());
+        bool exited = false;
+        var shell = new AppShell(vm, () => exited = true, _ => { });
+        shell.ShowStart();
+        int attempts = 0;
+        var second = new TaskCompletionSource<Core.Roblox.LaunchResult>();
+        vm.StartRoblox = (_, _) => ++attempts == 1
+            ? Task.FromException<Core.Roblox.LaunchResult>(new HttpRequestException("No internet"))
+            : second.Task;
+        await shell.LaunchAsync(null);
+        var first = shell.OpenLoading!;
+        first.FindControl<Button>("RetryButton")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Pump();
+        Assert.False(exited); // closing the failed panel used to count as "last window closed"
+        Assert.Equal(2, attempts);
+        Assert.NotSame(first, shell.OpenLoading);
+        Assert.False(first.IsVisible);
+        second.SetResult(new Core.Roblox.LaunchResult(new Core.Roblox.RobloxInstall("version-x", _root, false), null, false));
+        Wait(2200);
+        Assert.True(exited);
+    }
+
+    [AvaloniaFact]
+    public void GameplayEditRightBeforeExitIsSaved()
+    {
+        var file = new AppPaths(_root).GlobalBasicSettings;
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, """<roblox version="4"><Item class="UserGameSettings" referent="RBX0"><Properties><float name="MouseSensitivity">0.8</float></Properties></Item></roblox>""");
+        var vm = new MainViewModel(new AppPaths(_root), new Core.Settings.AppSettings()) { IsRobloxRunning = () => false };
+        var shell = new AppShell(vm, () => { }, _ => { });
+        vm.LoadGameplay();
+        vm.Sensitivity = 2.5;
+        vm.LoadGameplay(); // switching back to the tab within the debounce
+        Assert.Equal(2.5, vm.Sensitivity, 3);
+        vm.Sensitivity = 3;
+        shell.Exit(); // closing RoseTrap within the debounce
+        Assert.Equal(3, Core.Settings.GameplayStore.Read(file)!.MouseSensitivity, 3);
+    }
+
+    [AvaloniaFact]
     public void PreviewKeepsSettingsOpen()
     {
         var (w, vm) = Open();

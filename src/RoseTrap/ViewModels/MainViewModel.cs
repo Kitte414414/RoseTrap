@@ -64,7 +64,8 @@ public sealed partial class MainViewModel : ObservableObject
         http.DefaultRequestHeaders.UserAgent.ParseAdd("RoseTrap/0.1");
         _installer = new Installer(http, paths);
         _launcher = new Launcher(_installer, paths);
-        _saveTimer = new Timer(_ => SaveNow());
+        // Saved on the UI thread: serialising on the timer thread raced with edits to the same lists.
+        _saveTimer = new Timer(_ => Avalonia.Threading.Dispatcher.UIThread.Post(SaveNow));
 
         foreach (var f in _s.CustomFlags) Flags.Add(new FlagRow(f, FlagsChanged));
         RefreshFilter();

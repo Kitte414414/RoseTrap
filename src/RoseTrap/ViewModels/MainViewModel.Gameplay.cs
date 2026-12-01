@@ -23,6 +23,8 @@ public sealed partial class MainViewModel
     /// <summary>Re-reads Roblox's settings file; called whenever the Gameplay page is shown.</summary>
     public void LoadGameplay()
     {
+        // An edit still waiting on the debounce would otherwise be replaced by the file's older values.
+        if (_gpSave?.IsEnabled == true) SaveGameplay();
         GameplaySettings? fromFile = null;
         try { fromFile = GameplayStore.Read(_paths.GlobalBasicSettings); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Xml.XmlException) { }
@@ -103,6 +105,13 @@ public sealed partial class MainViewModel
         set { SetGameplay(_gp with { UiTransparency = Math.Clamp(Math.Round(value) / 100, 0, 1) }, nameof(UiTransparency)); OnPropertyChanged(nameof(UiTransparencyLabel)); }
     }
     public string UiTransparencyLabel => $"{Math.Round(_gp.UiTransparency * 100)}%";
+
+    /// <summary>Writes everything still waiting on a debounce; called when RoseTrap exits.</summary>
+    public void FlushPendingSaves()
+    {
+        if (_gpSave?.IsEnabled == true) SaveGameplay();
+        SaveNow();
+    }
 
     public void ResetGameplay()
     {
