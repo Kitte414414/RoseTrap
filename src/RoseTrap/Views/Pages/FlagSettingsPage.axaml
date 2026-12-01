@@ -17,17 +17,12 @@
           <StackPanel>
             <StackPanel Classes="head">
               <TextBlock Classes="h3" Text="Behaviour" />
-              <TextBlock Classes="sub" Text="{Binding SkippedSummary}" />
+              <TextBlock Classes="sub" Text="Every flag you add is written as-is." />
             </StackPanel>
             <Border Classes="divider" />
             <Grid Classes="row" ColumnDefinitions="*,Auto">
               <StackPanel><TextBlock Classes="label" Text="Apply on launch" /><TextBlock Classes="hint" Text="Write flags right before Roblox starts." /></StackPanel>
               <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding ApplyOnLaunch}" />
-            </Grid>
-            <Border Classes="divider" />
-            <Grid Classes="row" ColumnDefinitions="*,Auto">
-              <StackPanel><TextBlock Classes="label" Text="Allowlist only" /><TextBlock Classes="hint" Text="Skip flags Roblox ignores and clean them out." /></StackPanel>
-              <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding AllowlistOnly}" />
             </Grid>
             <Border Classes="divider" />
             <Grid Classes="row" ColumnDefinitions="*,Auto">

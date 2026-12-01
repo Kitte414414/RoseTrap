@@ -53,15 +53,14 @@ public class FlagCatalogTests
 public class FlagComposerTests
 {
     [Fact]
-    public void DefaultsWriteOnlyTheFpsFlagWhichTheAllowlistDrops()
+    public void DefaultsWriteOnlyTheFpsFlag()
     {
         var plan = FlagComposer.Compose(new AppSettings());
-        Assert.Empty(plan.Set);
-        Assert.Equal(["DFIntTaskSchedulerTargetFps"], plan.Skipped);
+        Assert.Equal(["DFIntTaskSchedulerTargetFps"], plan.Set.Keys);
     }
 
     [Fact]
-    public void PotatoUsesCheapestAllowedFlags()
+    public void PotatoUsesCheapestFlags()
     {
         var s = new AppSettings { Graphics = { Potato = true } };
         var set = FlagComposer.Compose(s).Set;
@@ -70,18 +69,24 @@ public class FlagComposerTests
         Assert.Equal("0", set["FIntFRMMaxGrassDistance"]);
         Assert.Equal("0", set["DFIntCSGLevelOfDetailSwitchingDistanceL34"]);
         Assert.Equal("True", set["DFFlagDebugPauseVoxelizer"]);
-        Assert.All(set.Keys, k => Assert.True(FlagCatalog.IsAllowed(k), k));
+        Assert.Equal("True", set["FFlagDebugForceDisableShadows"]);
     }
 
     [Fact]
-    public void LegacyFlagsAreWrittenWhenAllowlistIsOff()
+    public void FlagsOutsideRobloxsAllowlistAreWritten()
     {
-        var s = new AppSettings { Flags = { AllowlistOnly = false }, Graphics = { Lighting = LightingTech.Future, Shadows = false } };
+        var s = new AppSettings
+        {
+            Graphics = { Lighting = LightingTech.Future, Shadows = false },
+            CustomFlags = [new() { Name = "FFlagSomethingRobloxDoesNotList", Value = "true" }, new() { Name = "DFIntConnectionMTUSize", Value = "900" }],
+        };
         var plan = FlagComposer.Compose(s);
         Assert.Equal("True", plan.Set["FFlagDebugForceFutureIsBrightPhase3"]);
         Assert.Equal("True", plan.Set["FFlagDebugForceDisableShadows"]);
         Assert.Equal("144", plan.Set["DFIntTaskSchedulerTargetFps"]);
-        Assert.Empty(plan.Skipped);
+        Assert.Equal("True", plan.Set["FFlagSomethingRobloxDoesNotList"]);
+        Assert.Equal("900", plan.Set["DFIntConnectionMTUSize"]);
+        Assert.False(FlagCatalog.IsAllowed("DFIntConnectionMTUSize"));
     }
 
     [Fact]
@@ -126,7 +131,7 @@ public class ClientSettingsFileTests
         File.WriteAllText(file, """{ "FFlagMine": true, "FFlagDebugSkyGray": "True" }""");
 
         var plan = new FlagPlan(new Dictionary<string, string> { ["FIntDebugForceMSAASamples"] = "4" },
-            new HashSet<string> { "FFlagDebugSkyGray" }, []);
+            new HashSet<string> { "FFlagDebugSkyGray" });
         var r = ClientSettingsFile.Apply(plan, [file]);
 
         var json = JsonNode.Parse(File.ReadAllText(file))!.AsObject();
@@ -148,7 +153,7 @@ public class ClientSettingsFileTests
         using var t = new TempDir();
         var file = t.File("c.json");
         File.WriteAllText(file, "{ nope");
-        ClientSettingsFile.Apply(new FlagPlan(new Dictionary<string, string> { ["FFlagA"] = "True" }, new HashSet<string>(), []), [file]);
+        ClientSettingsFile.Apply(new FlagPlan(new Dictionary<string, string> { ["FFlagA"] = "True" }, new HashSet<string>()), [file]);
         Assert.Equal("True", JsonNode.Parse(File.ReadAllText(file))!["FFlagA"]!.GetValue<string>());
     }
 

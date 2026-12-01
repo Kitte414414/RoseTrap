@@ -37,10 +37,6 @@
                       <Border CornerRadius="5" BorderThickness="1" Padding="6,2" BorderBrush="#46395f" Background="#252032">
                         <TextBlock Text="{Binding Type}" FontSize="9.5" FontWeight="SemiBold" Foreground="#b9a7ec" />
                       </Border>
-                      <Border Classes="chip warn" IsVisible="{Binding !IsAllowed}" VerticalAlignment="Center"
-                              ToolTip.Tip="Not on Roblox's allowlist: the player ignores this flag.">
-                        <TextBlock Text="Ignored" />
-                      </Border>
                     </StackPanel>
                     <Button Grid.Column="4" Classes="icon" ToolTip.Tip="Remove"
                             Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).RemoveFlagCommand}"

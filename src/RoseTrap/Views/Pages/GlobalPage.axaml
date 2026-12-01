@@ -140,7 +140,7 @@
         <StackPanel>
           <StackPanel Classes="head">
             <TextBlock Classes="h3" Text="Lighting" />
-            <TextBlock Classes="sub" Text="Render quality and voxel lighting work everywhere. Options marked legacy use flags Roblox ignores since its 2025 allowlist; they're written only when “Allowlist only” is off in Flag settings." />
+            <TextBlock Classes="sub" Text="Render quality, voxel lighting, technology, shadows and post-processing." />
           </StackPanel>
           <Border Classes="divider" />
           <Grid Classes="slider-row" ColumnDefinitions="200,*,64">
@@ -155,17 +155,17 @@
           </Grid>
           <Border Classes="divider" />
           <Grid Classes="row" ColumnDefinitions="*,Auto">
-            <StackPanel><TextBlock Classes="label" Text="Technology (legacy)" /></StackPanel>
+            <StackPanel><TextBlock Classes="label" Text="Technology" /></StackPanel>
             <c:Segmented Grid.Column="1" Options="Default,Voxel,ShadowMap,Future" SelectedIndex="{Binding Lighting}" IsEnabled="{Binding NotPotato}" />
           </Grid>
           <Border Classes="divider" />
           <Grid Classes="row" ColumnDefinitions="*,Auto">
-            <StackPanel><TextBlock Classes="label" Text="Shadows (legacy)" /></StackPanel>
+            <StackPanel><TextBlock Classes="label" Text="Shadows" /></StackPanel>
             <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding Shadows}" IsEnabled="{Binding NotPotato}" />
           </Grid>
           <Border Classes="divider" />
           <Grid Classes="row" ColumnDefinitions="*,Auto">
-            <StackPanel><TextBlock Classes="label" Text="Post-processing (legacy)" /></StackPanel>
+            <StackPanel><TextBlock Classes="label" Text="Post-processing" /></StackPanel>
             <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding PostProcessing}" IsEnabled="{Binding NotPotato}" />
           </Grid>
         </StackPanel>

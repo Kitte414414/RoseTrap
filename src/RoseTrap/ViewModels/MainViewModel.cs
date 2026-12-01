@@ -15,7 +15,6 @@ public sealed partial class FlagRow(CustomFlag model, Action changed) : Observab
     public CustomFlag Model { get; } = model;
     public string Name => Model.Name;
     public string Type => FlagCatalog.TypeOf(Model.Name).ToString();
-    public bool IsAllowed => FlagCatalog.IsAllowed(Model.Name);
 
     public string Value
     {
@@ -145,7 +144,6 @@ public sealed partial class MainViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(ActiveFlagCount));
         OnPropertyChanged(nameof(PresetName));
-        OnPropertyChanged(nameof(SkippedSummary));
         OnPropertyChanged(nameof(FlagSummary));
     }
 
@@ -235,7 +233,6 @@ public sealed partial class MainViewModel : ObservableObject
         set { G.FrmQuality = value; GraphicsChanged(); OnPropertyChanged(nameof(FrmLabel)); }
     }
     public string FrmLabel => FrmQuality == 0 ? "Auto" : FrmQuality.ToString();
-    public bool LegacyIgnored => _s.Flags.AllowlistOnly;
 
     void RefreshGraphics()
     {
@@ -322,7 +319,7 @@ public sealed partial class MainViewModel : ObservableObject
         Search = "";
         RefreshFilter();
         FlagsChanged();
-        Toast?.Invoke(FlagCatalog.IsAllowed(name) ? $"Added {name}" : $"Added {name} · Roblox ignores it (not allowlisted)");
+        Toast?.Invoke($"Added {name}");
     }
 
     [RelayCommand]
@@ -380,21 +377,7 @@ public sealed partial class MainViewModel : ObservableObject
     // ---------- FFlags settings ----------
 
     public bool ApplyOnLaunch { get => _s.Flags.ApplyOnLaunch; set { _s.Flags.ApplyOnLaunch = value; Changed(); } }
-    public bool AllowlistOnly
-    {
-        get => _s.Flags.AllowlistOnly;
-        set { _s.Flags.AllowlistOnly = value; Changed(); OnPropertyChanged(nameof(LegacyIgnored)); RefreshSummary(); }
-    }
     public bool WriteGlobalFile { get => _s.Flags.WriteGlobalFile; set { _s.Flags.WriteGlobalFile = value; Changed(); } }
-
-    public string SkippedSummary
-    {
-        get
-        {
-            var skipped = FlagComposer.Compose(_s).Skipped;
-            return skipped.Count == 0 ? "Nothing is being skipped." : $"Skipped (Roblox ignores them): {string.Join(", ", skipped)}";
-        }
-    }
 
     IReadOnlyList<string> Targets() =>
         ClientSettingsFile.Targets(_installed?.Directory, _s.Flags.WriteGlobalFile ? _paths.GlobalClientSettings : null);
@@ -427,7 +410,7 @@ public sealed partial class MainViewModel : ObservableObject
     void RemoveAllFlags()
     {
         var plan = new FlagPlan(new Dictionary<string, string>(),
-            new HashSet<string>(FlagComposer.ManagedFlags.Concat(_s.CustomFlags.Select(c => c.Name)).Concat(_s.WrittenCustomFlags)), []);
+            new HashSet<string>(FlagComposer.ManagedFlags.Concat(_s.CustomFlags.Select(c => c.Name)).Concat(_s.WrittenCustomFlags)));
         try
         {
             var r = ClientSettingsFile.Apply(plan, Targets());

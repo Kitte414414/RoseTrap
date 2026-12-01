@@ -158,7 +158,7 @@ public class UiTests : IDisposable
         vm.NewFlagName = "FFlagDebugSkyGray";
         vm.AddFlagCommand.Execute(null);
         Assert.Single(vm.Flags);
-        Assert.Equal(1, vm.ActiveFlagCount);
+        Assert.Equal(2, vm.ActiveFlagCount); // the new flag plus the FPS flag, nothing filtered
 
         vm.NewFlagName = "not a flag";
         vm.AddFlagCommand.Execute(null);
@@ -358,7 +358,7 @@ public class UiTests : IDisposable
         Assert.NotNull(shell.OpenLoading);
         Assert.False(exited);
 
-        started.SetResult(new Core.Roblox.LaunchResult(new Core.Roblox.RobloxInstall("version-x", _root, false), null, [], false)
+        started.SetResult(new Core.Roblox.LaunchResult(new Core.Roblox.RobloxInstall("version-x", _root, false), null, false)
         { LaunchedAt = DateTime.UtcNow });
         Wait(2200);
         Assert.Null(shell.OpenLoading);

@@ -3,14 +3,12 @@ using RoseTrap.Core.Settings;
 
 namespace RoseTrap.Core.Flags;
 
-/// <param name="Set">Flags to write, name → value.</param>
+/// <param name="Set">Flags to write, name → value. Every flag is written; RoseTrap doesn't filter by Roblox's allowlist.</param>
 /// <param name="Remove">Flags RoseTrap owns that must not be in the file.</param>
-/// <param name="Skipped">Flags left out because Roblox no longer honours them.</param>
 /// <param name="GamePreset">Name of the game preset that was layered in, if any.</param>
 public sealed record FlagPlan(
     IReadOnlyDictionary<string, string> Set,
     IReadOnlySet<string> Remove,
-    IReadOnlyList<string> Skipped,
     string? GamePreset = null);
 
 /// <summary>Turns the settings the user picked into the exact fast flags to write.</summary>
@@ -28,7 +26,7 @@ public static class FlagComposer
         "FFlagDebugGraphicsPreferD3D11", "FFlagDebugGraphicsPreferVulkan", "FFlagDebugGraphicsPreferOpenGL",
         "FIntFRMMinGrassDistance", "FIntFRMMaxGrassDistance", "FIntGrassMovementReducedMotionFactor",
         "FFlagDebugSkyGray", "DFFlagDebugPauseVoxelizer", "DFIntDebugFRMQualityLevelOverride",
-        // Legacy: ignored by Roblox since the allowlist, still written when the allowlist filter is off.
+        // Not on Roblox's allowlist; written anyway.
         "FFlagDebugGraphicsDisableDirect3D11", "DFFlagDebugRenderForceTechnologyVoxel",
         "FFlagDebugForceFutureIsBrightPhase2", "FFlagDebugForceFutureIsBrightPhase3",
         "FFlagDebugForceDisableShadows", "FFlagDisablePostFx", "DFIntTaskSchedulerTargetFps",
@@ -127,24 +125,13 @@ public static class FlagComposer
             if (c.Enabled && FlagCatalog.IsValidName(c.Name))
                 desired[c.Name] = FlagCatalog.NormalizeValue(c.Name, c.Value) ?? c.Value.Trim();
 
-        var skipped = new List<string>();
-        if (s.Flags.AllowlistOnly)
-        {
-            foreach (var name in desired.Keys.Where(n => !FlagCatalog.IsAllowed(n)).ToList())
-            {
-                desired.Remove(name);
-                skipped.Add(name);
-            }
-        }
-
         var owned = new HashSet<string>(ManagedFlags, StringComparer.Ordinal);
         owned.UnionWith(GamePresets.AllFlagNames);
         owned.UnionWith(s.CustomFlags.Select(c => c.Name));
         owned.UnionWith(s.WrittenCustomFlags);
         owned.ExceptWith(desired.Keys);
 
-        skipped.Sort(StringComparer.Ordinal);
-        return new FlagPlan(desired, owned, skipped, preset?.Name);
+        return new FlagPlan(desired, owned, preset?.Name);
     }
 
     /// <summary>The game's own preset when auto-detection is on and knows the game, else the "always" preset.</summary>

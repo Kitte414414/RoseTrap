@@ -4,7 +4,7 @@ using RoseTrap.Core.Settings;
 
 namespace RoseTrap.Core.Roblox;
 
-public sealed record LaunchResult(RobloxInstall Install, ApplyResult? Flags, IReadOnlyList<string> Skipped, bool BasicSettingsWritten)
+public sealed record LaunchResult(RobloxInstall Install, ApplyResult? Flags, bool BasicSettingsWritten)
 {
     public IReadOnlyList<string> Warnings { get; init; } = [];
     /// <summary>Game preset that was applied for this launch, if any.</summary>
@@ -55,14 +55,12 @@ public sealed class Launcher(Installer installer, AppPaths paths)
         }
         ApplyResult? flags = null;
         string? gamePreset = null;
-        IReadOnlyList<string> skipped = [];
         if (s.Flags.ApplyOnLaunch)
         {
             try
             {
                 flags = ApplySettings(s, install, out var plan, link is null ? null : LaunchUri.PlaceId(link));
                 gamePreset = plan.GamePreset;
-                skipped = plan.Skipped;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -102,7 +100,7 @@ public sealed class Launcher(Installer installer, AppPaths paths)
             UseShellExecute = false,
         });
 
-        return new LaunchResult(install, flags, skipped, gbs)
+        return new LaunchResult(install, flags, gbs)
         {
             Warnings = warnings, GamePreset = gamePreset, LaunchedAt = launchedAt, ProcessId = process?.Id,
         };

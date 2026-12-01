@@ -46,8 +46,6 @@ public sealed class CustomFlag
 public sealed class FlagBehaviour
 {
     public bool ApplyOnLaunch { get; set; } = true;
-    /// <summary>Only write flags Roblox still honours; everything else is cleaned out of the file.</summary>
-    public bool AllowlistOnly { get; set; } = true;
     /// <summary>Also write %LocalAppData%\Roblox\ClientSettings, used by the official launcher.</summary>
     public bool WriteGlobalFile { get; set; } = true;
 }
